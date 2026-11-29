@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9zzFVNVv49TaQs5EE8Yqcon5VIeS0azvdSWX0otjPrg=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O0G9QLCmyEry/C4ZzyxS4hm+aQaMfd7Yf1ygf6ZNbCw=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Expense Control</title>
@@ -577,6 +577,7 @@ html.has-bg .top,html.has-bg h2.sec,html.has-bg .sub,html.has-bg .hint,html.has-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:560px){.app{height:calc(100% - 24px);margin-top:12px}}
 .segc button,input[type=range]{min-height:44px}
+.f-apply{position:sticky;bottom:0;width:100%;margin-top:14px;min-height:48px;z-index:2}
 </style>
 </head>
 <body>
@@ -953,6 +954,7 @@ var D={
   st_month:"Gasto no mês|Spent this month|Gastado este mes", st_avg:"Média 6 meses|6-month average|Promedio 6 meses",
   vs_prev:"{p}% vs anterior|{p}% vs previous|{p}% vs anterior", vs_same:"igual ao anterior|same as previous|igual al anterior",
   week_list:"Gastos da semana|This week's spending|Gastos de la semana", hist_months:"Histórico por mês|History by month|Historial por mes",
+  filter_apply:"Aplicar filtro|Apply filter|Aplicar filtro",
   chart_empty:"O gráfico aparece quando você registrar um gasto.|The chart appears once you add an expense.|El gráfico aparece cuando registres un gasto.",
   week_empty:"Nenhum gasto nesta semana ainda.|No spending this week yet.|Aún no hay gastos esta semana.",
   hist_sub:"Toque em um mês para abri-lo no início.|Tap a month to open it on Home.|Toca un mes para abrirlo en Inicio.",
@@ -2230,7 +2232,7 @@ function openFilter(){
       '<button class="fexp" type="button" data-fexp="'+c.id+'" aria-expanded="'+(fExp[c.id]?'true':'false')+'" aria-label="'+L('expand')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>'+
       '<div class="fsubs"'+(fExp[c.id]?'':' hidden')+'>'+c.subs.map(function(s){return '<label class="fchk sub"><input type="checkbox" data-fsub="'+s+'"><span>'+esc(cn(s))+'</span></label>'}).join('')+'</div></div>';
   });
-  openSheet(h+'</div>');syncFilterUI();
+  openSheet(h+'</div><button class="btn f-apply" type="button" data-close>'+L('filter_apply')+'</button>');syncFilterUI();
 }
 function syncFilterUI(){
   var sel={};S.fsubs.forEach(function(s){sel[s]=1});
@@ -2676,7 +2678,7 @@ document.addEventListener('click',function(e){
 },true);
 /* Configurações: busca (ignora acentos) */
 function nrm(x){return String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
-function setFilter(){
+function searchSettings(){
   var q=nrm($('#setQ').value.trim()),v=$('#dv-settings'),any=false;
   $$('#dv-settings .set-h').forEach(function(h){
     var l=h.nextElementSibling,vis=0;if(!l||!l.classList.contains('set-list'))return;
@@ -2685,7 +2687,7 @@ function setFilter(){
   });
   $('#setNone').hidden=any||!q;
 }
-$('#setQ').addEventListener('input',setFilter);
+$('#setQ').addEventListener('input',searchSettings);
 /* ---------- relatório mensal em PDF: montado aqui, nada é enviado ---------- */
 function downloadBlob(name,blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
 function pdfBuild(key){
@@ -2824,7 +2826,7 @@ function dBack(){
   if(dView===null){dClose();return}
   dShow(dStack.length?dStack[dStack.length-1]:null,'pop');
 }
-function dOpen(){$('#drawer').hidden=false;$('#setQ').value='';setFilter();dShow(null);renderGoogle();$('#dPanel').focus({preventScroll:true})}
+function dOpen(){$('#drawer').hidden=false;$('#setQ').value='';searchSettings();dShow(null);renderGoogle();$('#dPanel').focus({preventScroll:true})}
 function dClose(){$('#drawer').hidden=true}
 $('#logoBtn').addEventListener('click',dOpen);
 
