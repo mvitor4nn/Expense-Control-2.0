@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O0G9QLCmyEry/C4ZzyxS4hm+aQaMfd7Yf1ygf6ZNbCw=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EFzrgzwY+9qf0L5ySvR/HZM7F9iztw6X0tnyqLXj75c=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Expense Control</title>
@@ -63,9 +63,9 @@ html.priv .sv{filter:blur(9px);user-select:none}
 .badge{position:absolute;top:-5px;right:0;min-width:19px;height:19px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:12.5px;font-weight:800;display:grid;place-items:center;padding:0 5px}
 
 /* páginas */
-.pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.pager{flex:1;min-height:0;display:flex;overflow:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .pager::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:4px 0 44px;scrollbar-width:none}
+.page{flex:0 0 100%;min-width:0;touch-action:pan-y pinch-zoom;overflow-y:auto;overflow-x:hidden;padding:4px 0 44px;scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
 .pager.dragging{user-select:none;cursor:grabbing}
 h2.sec{font-family:var(--font-display);font-weight:800;font-size:18px;margin:24px 0 12px;letter-spacing:-.01em}
@@ -578,6 +578,7 @@ html.has-bg .top,html.has-bg h2.sec,html.has-bg .sub,html.has-bg .hint,html.has-
 @media (min-width:560px){.app{height:calc(100% - 24px);margin-top:12px}}
 .segc button,input[type=range]{min-height:44px}
 .f-apply{position:sticky;bottom:0;width:100%;margin-top:14px;min-height:48px;z-index:2}
+.tabs,html.has-bg :is(.card,.tabs,.kpi,.clist,.txl,.invcard,.stat,.iconbtn,.mn-b,.search,.segc,.ex-sum,.rec-empty,.bal){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -2311,9 +2312,51 @@ $('#toastX').addEventListener('click',hideToast);
 /* abas e deslize */
 var pager=$('#pager'),tabs=$$('.tab'),idx=0;
 function setIdx(i){idx=i;tabs.forEach(function(t,j){t.setAttribute('aria-selected',j===i?'true':'false')})}
-function go(i){i=Math.max(0,Math.min(3,i));pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'})}
+function go(i){i=Math.max(0,Math.min(3,i));pager.scrollTo({left:i*pager.clientWidth,behavior:'auto'})}
 pager.addEventListener('scroll',function(){var i=Math.round(pager.scrollLeft/pager.clientWidth);if(i!==idx)setIdx(i)},{passive:true});
 tabs.forEach(function(t,i){t.addEventListener('click',function(){go(i)})});
+/* deslize com o dedo: um gesto avança no máximo uma tela */
+var sw=null,swRaf=0;
+function slideTo(i){
+  var from=pager.scrollLeft,to=i*pager.clientWidth,t0=null;
+  cancelAnimationFrame(swRaf);
+  swRaf=requestAnimationFrame(function step(t){
+    if(t0===null)t0=t;var k=Math.min(1,(t-t0)/160);
+    pager.scrollLeft=from+(to-from)*(1-Math.pow(1-k,3));
+    if(k<1)swRaf=requestAnimationFrame(step);else setIdx(i);
+  });
+}
+function ownsSwipe(el){
+  for(;el&&el!==pager;el=el.parentElement){
+    if(el.matches('input,select,textarea,svg.chart'))return true;
+    if(!el.classList.contains('page')&&el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;
+  }
+  return false;
+}
+pager.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1||ownsSwipe(e.target)){sw=null;return}
+  cancelAnimationFrame(swRaf);
+  var w=pager.clientWidth,t=e.touches[0];
+  sw={x:t.clientX,y:t.clientY,i:Math.round(pager.scrollLeft/w),w:w,dx:0,h:null,t:Date.now()};
+},{passive:true});
+pager.addEventListener('touchmove',function(e){
+  if(!sw)return;
+  var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(sw.h===null){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;sw.h=Math.abs(dx)>Math.abs(dy)}
+  if(!sw.h||e.touches.length!==1)return;
+  if(e.cancelable)e.preventDefault();
+  sw.dx=Math.max(-sw.w,Math.min(sw.w,dx));
+  pager.scrollLeft=sw.i*sw.w-sw.dx;
+},{passive:false});
+function swEnd(e){
+  if(!sw)return;var s0=sw;sw=null;
+  var i=s0.i,far=Math.abs(s0.dx)>s0.w*0.25||(Math.abs(s0.dx)>30&&Date.now()-s0.t<300);
+  if(s0.h&&e.type==='touchend'&&far)i+=s0.dx<0?1:-1;
+  slideTo(Math.max(0,Math.min(3,i)));
+}
+pager.addEventListener('touchend',swEnd,{passive:true});
+pager.addEventListener('touchcancel',swEnd,{passive:true});
+window.addEventListener('resize',function(){pager.scrollLeft=idx*pager.clientWidth});
 var dragX=null;
 pager.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.target.closest('input,select,textarea'))return;dragX=e.clientX});
 window.addEventListener('pointerup',function(e){
