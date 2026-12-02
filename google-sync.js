@@ -26,7 +26,7 @@
   var META_KEY = 'ec-sync-v3';           /* prefixo ec- : "Apagar tudo deste aparelho" já limpa */
   var KINDS = ['expenses', 'recurring', 'inst', 'incomes', 'goals'];
   var meta = null, tok = null, tokExp = 0, tc = null, waiting = null, gisP = null, running = null;
-  var timer = null, lastTry = 0, started = false, tapArmed = false, msg = { k: '', t: '' };
+  var timer = null, lastTry = 0, started = false, tapArmed = false, msg = { k: '', t: '' }, lastErr = '';
 
   /* ---------- textos ---------- */
   var TX = {
@@ -388,7 +388,10 @@
       setMsg('ok', T('restored')); return true;
     });
   }
+  /* Devolve true se a conta ficou conectada, false se não. O motivo da falha fica em lastErr. */
   async function signInGoogle(force) {
+    var signed = false;
+    lastErr = '';
     sheetClose();
     setMsg('', T('loading'));
     try {
@@ -398,18 +401,30 @@
       if (!em) throw new Error('sem e-mail');
       if (meta.email !== em) { meta.email = em; meta.last = 0; meta.hash = ''; meta.fileId = ''; }
       saveMeta();
+      signed = true;
       setMsg('', T('looking'));
       var list = await listBackups();
-      if (list.length > 1) { saveMeta(); setMsg('', ''); openPicker(list); return; }
+      if (list.length > 1) { saveMeta(); setMsg('', ''); openPicker(list); return true; }
       if (list.length === 1) {
         var bk = list[0], has = B().hasUserData(), q = T('found', { d: when(bk.ts) }) + (has ? '\n\n' + T('found_keep') : '');
-        if (confirm(q)) { applyRestore(bk); meta.hash = ''; saveMeta(); setMsg('ok', T('restored')); return; }
-        setMsg('', ''); return; /* recusou: não envia nada agora, a nuvem fica intacta */
+        if (confirm(q)) { applyRestore(bk); meta.hash = ''; saveMeta(); setMsg('ok', T('restored')); return true; }
+        setMsg('', ''); return true; /* recusou: não envia nada agora, a nuvem fica intacta */
       }
       setMsg('', T('saving'));
       await doBackup();
       setMsg('ok', T('saved'));
-    } catch (e) { setMsg('err', friendly(e)); }
+      return true;
+    } catch (e) {
+      lastErr = friendly(e);
+      setMsg('err', lastErr);
+      return signed; /* se já conectou e só o backup falhou, a conta continua conectada */
+    }
+  }
+  function signOutGoogle() { /* sem confirm: o index.html já pede a confirmação antes de chamar */
+    try { if (tok && window.google && google.accounts) google.accounts.oauth2.revoke(tok, function () {}); } catch (e) {}
+    tok = null; tokExp = 0; meta = newMeta(); saveMeta(); msg = { k: '', t: '' }; lastErr = '';
+    rerender();
+    return Promise.resolve(true);
   }
   function disconnect() {
     if (!confirm(T('out_confirm'))) return;
@@ -528,6 +543,9 @@
     summary: function () { return meta && meta.email ? meta.email : ''; },
     lastSync: function () { return meta && meta.last ? meta.last : 0; },
     render: render,
+    signIn: function () { return signInGoogle(false); }, /* chamar direto de um toque: a janela do Google só abre dentro de um gesto */
+    signOut: signOutGoogle,
+    lastError: function () { return lastErr; },
     sync: function () { tick(); return Promise.resolve(); }
   };
 
