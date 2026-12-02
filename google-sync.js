@@ -147,7 +147,8 @@
       (S[k] || []).forEach(function (x) {
         if (!x || x.id == null) return;
         if (k === 'expenses' && b.isSeed(x)) return; /* exemplos do app não vão para a nuvem */
-        m[k + '|' + x.id] = { kind: k, id: String(x.id), data: x, h: hash(ss(x)) };
+        var d = x; if (x.att !== undefined) { d = Object.assign({}, x); delete d.att; } /* comprovantes ficam só no aparelho */
+        m[k + '|' + x.id] = { kind: k, id: String(x.id), data: d, h: hash(ss(d)) };
       });
     });
     return m;
