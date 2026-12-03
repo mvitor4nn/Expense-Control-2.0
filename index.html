@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jmlksXVtPm1kImgrojFOC5O3gd/zL/BNPLDhi9Vbig8=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://*.supabase.co; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a6KDbhGR2BKDZ5eaOIpgnNwX56y0l7KhcV9sXdAW/VU=' 'sha256-s3I+BzVLzvLWkTz7NejtTaJytbFscKGbzgFAlMEWBUk=' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://*.supabase.co; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Expense Control</title>
@@ -1759,7 +1759,7 @@ function genRecurring(){
   return n;
 }
 function budState(spent,b){return b>0?(spent>=b?'bad':(spent>=b*0.8?'warn':'')):''}
-function availVa(){return S.carry.va+S.va-vaSpent(CUR)}
+function availVa(){return S.carry.va+credit('va')-vaSpent(CUR)}
 
 /* investimento não é gasto: fica fora de pizza, categorias e limite */
 function isInv(e){return e.sub==='investimentos'}
